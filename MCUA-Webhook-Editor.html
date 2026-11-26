@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="uk" data-theme="medium">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCUA Webhook | Config Editor</title>
+    
+    <link id="favicon" rel="icon" type="image/svg+xml" href="">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/js-yaml/4.1.0/js-yaml.min.js"></script>
+    
+    <style>
+        :root, [data-theme="medium"] {
+            --bg-darker: #1a1a1c; 
+            --bg-dark: #242426; 
+            --bg-panel: #2f2f32; 
+            --bg-input: #3a3a3d;
+            --border-color: #444446; 
+            --border-hover: #555558;
+            --text-white: #ffffff; 
+            --text-bright: #f4f4f5; 
+            --text-main: #cccccc; 
+            --text-muted: #888888;
+            --accent-color: #0ea5e9; 
+            --accent-hover: #0284c7; 
+            --accent-faded: rgba(14, 165, 233, 0.15);
+            --danger-color: #f43f5e; 
+            --danger-faded: rgba(244, 63, 94, 0.15);
+            --success-color: #10b981;
+            
+            --bg-header: rgba(26, 26, 28, 0.85); 
+            --yaml-key1: #569cd6; 
+            --yaml-key2: #9cdcfe; 
+            --yaml-string: #ce9178;
+            --yaml-number: #b5cea8;
+            --yaml-boolean: #569cd6;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-main); height: 100vh; display: flex; flex-direction: column; overflow: hidden; font-size: 14px; }
+        
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        /* ВЕРХНЯ ПАНЕЛЬ */
+        header { 
+            background-color: var(--bg-header); 
+            backdrop-filter: blur(12px); 
+            padding: 12px 24px; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center; 
+            border-bottom: 1px solid var(--border-color); 
+            height: 64px;
+        }
+        .header-left { display: flex; align-items: center; gap: 24px; }
+        header h1 { font-size: 1.1rem; color: var(--text-white); font-weight: 700; margin: 0; display: flex; align-items: center; gap: 10px; }
+        
+        .toolbar { display: flex; align-items: center; gap: 8px; }
+        .toolbar button { 
+            background-color: var(--bg-panel); color: var(--text-main); border: 1px solid var(--border-color); 
+            padding: 8px 14px; cursor: pointer; border-radius: 8px; font-size: 13px; font-weight: 500; 
+            display: flex; align-items: center; gap: 8px; transition: all 0.2s ease; 
+        }
+        .toolbar button:hover { background-color: var(--border-color); color: var(--text-white); }
+        .toolbar button:active { transform: scale(0.96); }
+        .btn-primary { background-color: var(--accent-color) !important; color: white !important; border: none !important; font-weight: 600; }
+        .btn-primary:hover { background-color: var(--accent-hover) !important; }
+        .btn-outline { background-color: transparent !important; color: var(--accent-color) !important; border-color: var(--accent-color) !important; }
+        .btn-outline:hover { background-color: var(--accent-faded) !important; color: var(--text-white) !important; }
+
+        /* СОЦМЕРЕЖІ ТА ПРОЄКТИ */
+        .social-btn {
+            display: flex; align-items: center; justify-content: center;
+            width: 40px; height: 34px; border-radius: 8px; font-size: 16px;
+            text-decoration: none; transition: all 0.2s ease;
+        }
+        .btn-se { background-color: rgba(14, 165, 233, 0.1); border: 1px solid rgba(14, 165, 233, 0.3); }
+        .btn-se svg { width: 22px; height: 22px; display: block; }
+        .btn-se:hover { background-color: rgba(14, 165, 233, 0.2); border-color: #0ea5e9; box-shadow: 0 0 12px rgba(14, 165, 233, 0.35); transform: translateY(-2px); }
+        .btn-yt { color: #ff4757; background-color: rgba(255, 71, 87, 0.1); border: 1px solid rgba(255, 71, 87, 0.2); }
+        .btn-yt:hover { background-color: rgba(255, 71, 87, 0.2); box-shadow: 0 0 12px rgba(255, 71, 87, 0.3); transform: translateY(-2px); color: #ff6b81; }
+        .btn-ds { color: #5865F2; background-color: rgba(88, 101, 242, 0.1); border: 1px solid rgba(88, 101, 242, 0.2); }
+        .btn-ds:hover { background-color: rgba(88, 101, 242, 0.2); box-shadow: 0 0 12px rgba(88, 101, 242, 0.3); transform: translateY(-2px); color: #7289da; }
+        .social-btn.btn-mr { color: #00AF5C; background: rgba(0, 175, 92, 0.1); border: 1px solid rgba(0, 175, 92, 0.3); }
+        .social-btn.btn-mr svg { width: 16px; height: 16px; fill: currentColor; display: block; }
+        .social-btn.btn-mr:hover { background: rgba(0, 175, 92, 0.2); border-color: #00AF5C; box-shadow: 0 0 10px rgba(0, 175, 92, 0.4); transform: translateY(-1px); }
+
+        /* ОСНОВНА СІТКА НА 3 КОЛОНКИ */
+        main { display: flex; flex: 1; height: calc(100vh - 64px); background-color: var(--bg-dark); }
+        .col { display: flex; flex-direction: column; border-right: 1px solid var(--border-color); }
+        .col:last-child { border-right: none; }
+        
+        /* РОЗМІРИ КОЛОНОК */
+        .col-left { width: 320px; background-color: var(--bg-darker); flex-shrink: 0; }
+        .col-center { flex: 1; background-color: var(--bg-dark); min-width: 440px; } 
+        .col-right { width: 520px; background-color: var(--bg-darker); flex-shrink: 0; }
+        
+        .col-header { 
+            background: transparent; padding: 16px 20px 10px 20px; font-size: 11px; 
+            text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; color: var(--text-muted); 
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .col-content { flex: 1; overflow-y: auto; padding: 12px 20px; position: relative; }
+        
+        /* ІНПУТИ ТА ФОРМИ */
+        .input-group { margin-bottom: 16px; }
+        .input-group label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--text-bright); }
+        .input-group input[type="text"], .input-group input[type="number"] {
+            width: 100%; background: var(--bg-input); border: 1px solid var(--border-color); 
+            color: var(--text-bright); padding: 10px 12px; border-radius: 8px; font-size: 13px; 
+            font-family: monospace; transition: border-color 0.2s; outline: none;
+        }
+        .input-group input:focus { border-color: var(--accent-color); }
+        
+        .checkbox-wrapper { display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-bright); font-weight: 500; font-size: 13px; }
+        .checkbox-wrapper input { cursor: pointer; width: 16px; height: 16px; accent-color: var(--accent-color); }
+
+        /* КАРТКИ КОМАНД */
+        .action-card { 
+            background-color: var(--bg-panel); border: 1px solid var(--border-color); 
+            padding: 8px; border-radius: 8px; margin-bottom: 8px; 
+            display: flex; gap: 10px; align-items: center; transition: border-color 0.2s; 
+        }
+        .action-card:hover { border-color: var(--border-hover); }
+        .action-card input {
+            flex: 1; background: var(--bg-input); border: 1px solid var(--border-color); 
+            color: var(--text-bright); padding: 8px 10px; border-radius: 6px; 
+            font-size: 13px; outline: none; transition: 0.2s;
+        }
+        .action-card input:focus { border-color: var(--accent-color); }
+        .btn-delete { 
+            color: var(--text-muted); background: none; border: none; cursor: pointer; 
+            padding: 6px; border-radius: 6px; font-size: 14px; transition: 0.2s; 
+        }
+        .btn-delete:hover { color: var(--danger-color); background: var(--danger-faded); }
+
+        .btn-add-action { 
+            width: 100%; padding: 10px; background: transparent; color: var(--accent-color); 
+            border: 1px dashed var(--border-color); cursor: pointer; margin-top: 4px; 
+            border-radius: 8px; font-weight: 600; transition: all 0.2s ease; 
+        }
+        .btn-add-action:hover { border-color: var(--accent-color); background: var(--accent-faded); }
+        .btn-add-action:active { transform: scale(0.98); }
+
+        /* КАРТКИ MILESTONES (ЦІЛЕЙ) */
+        .milestone-card {
+            background-color: var(--bg-panel); border: 1px solid var(--border-color);
+            padding: 12px; border-radius: 12px; margin-bottom: 16px;
+        }
+        .milestone-header {
+            display: flex; gap: 8px; align-items: center; margin-bottom: 12px;
+        }
+        .milestone-header input {
+            width: 80px !important; background: var(--bg-dark) !important; 
+            border: 1px solid var(--accent-color) !important; color: var(--accent-color) !important; 
+            padding: 6px 10px !important; border-radius: 6px !important; font-weight: bold; text-align: center;
+        }
+        .btn-add-ms {
+            width: 100%; padding: 12px; background: var(--success-color); color: white;
+            border: none; cursor: pointer; border-radius: 8px; font-weight: 600;
+            transition: all 0.2s ease; margin-bottom: 20px;
+        }
+        .btn-add-ms:hover { background: #059669; transform: translateY(-1px); }
+
+        /* YAML PREVIEW */
+        .yaml-preview { 
+            font-family: 'Consolas', 'Courier New', monospace; font-size: 13px; 
+            line-height: 1.6; white-space: pre-wrap; background: var(--bg-input); 
+            padding: 16px; border-radius: 12px; border: 1px solid var(--border-color); 
+            height: 100%; overflow-y: auto; box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .yaml-key1 { color: var(--yaml-key1); font-weight: bold; } 
+        .yaml-key2 { color: var(--yaml-key2); } 
+        .yaml-string { color: var(--yaml-string); }
+        .yaml-number { color: var(--yaml-number); }
+        .yaml-boolean { color: var(--yaml-boolean); }
+        .yaml-comment { color: var(--text-muted); font-style: italic; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-left">
+            <h1>
+                <svg id="editor-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" width="36" height="36" style="flex-shrink: 0; margin-right: 4px;">
+                    <defs>
+                        <filter id="sealDropShadow" x="-15%" y="-15%" width="130%" height="135%">
+                            <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#487c87" flood-opacity="0.45"/>
+                        </filter>
+                        <radialGradient id="waxMainGrad" cx="44%" cy="36%" r="60%">
+                            <stop offset="0%" stop-color="#d9412b"/>
+                            <stop offset="62%" stop-color="#a82414"/>
+                            <stop offset="100%" stop-color="#75140a"/>
+                        </radialGradient>
+                        <linearGradient id="waxInnerGrad" x1="18%" y1="15%" x2="85%" y2="88%">
+                            <stop offset="0%" stop-color="#7c150a"/>
+                            <stop offset="48%" stop-color="#a42416"/>
+                            <stop offset="100%" stop-color="#8b1a0e"/>
+                        </linearGradient>
+                        <linearGradient id="waxRimBevelGrad" x1="15%" y1="15%" x2="85%" y2="85%">
+                            <stop offset="0%" stop-color="#f06e54"/>
+                            <stop offset="50%" stop-color="#b52b1a"/>
+                            <stop offset="100%" stop-color="#5c0d06"/>
+                        </linearGradient>
+                        <linearGradient id="waxInnerWallGrad" x1="15%" y1="15%" x2="85%" y2="85%">
+                            <stop offset="0%" stop-color="#470904"/>
+                            <stop offset="38%" stop-color="#6e1209"/>
+                            <stop offset="70%" stop-color="#b82d1c"/>
+                            <stop offset="100%" stop-color="#f26d52"/>
+                        </linearGradient>
+                        <linearGradient id="emblemWaxCapGrad" x1="10%" y1="0%" x2="85%" y2="90%">
+                            <stop offset="0%" stop-color="#e34d36"/>
+                            <stop offset="55%" stop-color="#c63320"/>
+                            <stop offset="100%" stop-color="#9e2112"/>
+                        </linearGradient>
+                        <linearGradient id="emblemWaxTriGrad" x1="0%" y1="15%" x2="95%" y2="85%">
+                            <stop offset="0%" stop-color="#4d0b05"/>
+                            <stop offset="100%" stop-color="#78150b"/>
+                        </linearGradient>
+                        <linearGradient id="emblemWaxLeftGrad" x1="0%" y1="0%" x2="30%" y2="100%">
+                            <stop offset="0%" stop-color="#731309"/>
+                            <stop offset="50%" stop-color="#9c2113"/>
+                            <stop offset="100%" stop-color="#be2f1d"/>
+                        </linearGradient>
+                        <linearGradient id="emblemWaxRightGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#6b1107"/>
+                            <stop offset="100%" stop-color="#470904"/>
+                        </linearGradient>
+                        <linearGradient id="emblemOrigCapGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#07574B"/>
+                            <stop offset="100%" stop-color="#064E43"/>
+                        </linearGradient>
+                        <linearGradient id="emblemOrigTriGrad" x1="0%" y1="20%" x2="100%" y2="80%">
+                            <stop offset="0%" stop-color="#0C223D"/>
+                            <stop offset="100%" stop-color="#074B47"/>
+                        </linearGradient>
+                        <linearGradient id="emblemOrigLeftGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#0E1638"/>
+                            <stop offset="45%" stop-color="#093844"/>
+                            <stop offset="100%" stop-color="#07574B"/>
+                        </linearGradient>
+                        <linearGradient id="emblemOrigRightGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" stop-color="#0E1638"/>
+                            <stop offset="100%" stop-color="#0A102B"/>
+                        </linearGradient>
+                        <linearGradient id="frontTopFlapGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#a5dbe4"/>
+                            <stop offset="100%" stop-color="#96ced8"/>
+                        </linearGradient>
+                        <linearGradient id="emblemLeftWaxGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#6b1108"/>
+                            <stop offset="55%" stop-color="#981f11"/>
+                            <stop offset="100%" stop-color="#bd2e1b"/>
+                        </linearGradient>
+                        <linearGradient id="emblemLeftOrigGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#0d1936"/>
+                            <stop offset="55%" stop-color="#093842"/>
+                            <stop offset="100%" stop-color="#07574b"/>
+                        </linearGradient>
+                        <clipPath id="frontEnvClip">
+                            <rect x="152" y="388" width="696" height="464" rx="34"/>
+                        </clipPath>
+                        <clipPath id="sealInnerCircleClip">
+                            <circle cx="500" cy="624" r="86"/>
+                        </clipPath>
+                    </defs>
+                    <g transform="translate(-50.0, -50.0) scale(1.100)">
+                        <g id="backEnvelope">
+                            <path d="M 118 296 L 684 144 Q 714 136 724 166 L 815 470 L 185 600 L 96 334 Q 88 304 118 296 Z" fill="#b2dde4" stroke="#111c2d" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/>
+                            <path d="M 646 265 L 708 154 L 765 340 Z" fill="#8ec4ce"/>
+                            <path d="M 678 212 L 709 155 L 748 282 Z" fill="#a2d3dc"/>
+                            <path d="M 112 332 L 176 530 L 195 525 L 132 325 Z" fill="#cdebf0" opacity="0.85"/>
+                            <path d="M 102 315 Q 96 302 120 295 L 686 144 Q 710 138 708 156 L 462 515 L 102 315 Z" fill="#cae8ee" stroke="#111c2d" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/>
+                            <path d="M 122 304 L 686 154 L 672 176 L 136 318 Z" fill="#dcf2f6"/>
+                        </g>
+                        <g id="middleEnvelope">
+                            <path d="M 236 332 L 794 234 Q 825 229 832 260 L 914 618 Q 920 648 890 654 L 795 668 L 212 450 L 212 362 Q 210 337 236 332 Z" fill="#9fd0d9" stroke="#111c2d" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/>
+                            <path d="M 730 375 L 820 250 L 904 618 L 835 630 Z" fill="#95c7d0"/>
+                            <path d="M 812 264 L 898 632 L 872 638 L 796 286 Z" fill="#b4dfe7" opacity="0.75"/>
+                            <path d="M 835 604 L 908 638" fill="none" stroke="#111c2d" stroke-width="16" stroke-linecap="round"/>
+                            <path d="M 218 352 Q 214 336 238 332 L 794 234 Q 818 230 822 248 L 618 532 L 218 352 Z" fill="#cae8ee" stroke="#111c2d" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"/>
+                            <path d="M 238 342 L 798 244 L 785 264 L 252 356 Z" fill="#dcf2f6"/>
+                        </g>
+                        <g id="frontEnvelope">
+                            <rect x="152" y="388" width="696" height="464" rx="34" fill="#8cc3cd" stroke="#111c2d" stroke-width="16" stroke-linejoin="round"/>
+                            <g clip-path="url(#frontEnvClip)">
+                                <polygon points="152,852 500,590 848,852" fill="#85bcc6"/>
+                                <polygon points="158,848 500,596 500,624 192,852" fill="#6da4b0"/>
+                                <polygon points="842,848 500,596 500,624 808,852" fill="#6da4b0"/>
+                                <rect x="152" y="822" width="696" height="30" fill="#6ca3af"/>
+                                <rect x="160" y="410" width="22" height="420" rx="10" fill="#a8dce5" opacity="0.85"/>
+                                <rect x="182" y="425" width="12" height="395" fill="#7cb3be" opacity="0.55"/>
+                                <rect x="814" y="410" width="26" height="425" fill="#73aab5" opacity="0.85"/>
+                                <rect x="826" y="420" width="10" height="400" rx="5" fill="#9ed3dc" opacity="0.65"/>
+                                <polygon points="152,424 500,685 848,424 848,452 500,714 152,452" fill="#6fa6b2" opacity="0.8"/>
+                            </g>
+                            <line x1="164" y1="840" x2="435" y2="636" stroke="#111c2d" stroke-width="16" stroke-linecap="round"/>
+                            <line x1="836" y1="840" x2="565" y2="636" stroke="#111c2d" stroke-width="16" stroke-linecap="round"/>
+                            <path d="M 152 420 Q 152 388 186 388 L 814 388 Q 848 388 848 420 Q 848 434 834 445 L 500 688 L 166 445 Q 152 434 152 420 Z" fill="url(#frontTopFlapGrad)" stroke="#111c2d" stroke-width="16" stroke-linejoin="round"/>
+                            <path d="M 184 398 L 816 398 Q 832 398 835 412 L 165 412 Q 168 398 184 398 Z" fill="#bce8f0" opacity="0.9"/>
+                            <rect x="152" y="388" width="696" height="464" rx="34" fill="none" stroke="#111c2d" stroke-width="16" stroke-linejoin="round"/>
+                        </g>
+                        <g id="waxSeal" filter="url(#sealDropShadow)">
+                            <path d="M 500 500 C 525 500, 540 520, 565 524 C 590 528, 608 536, 613 561 C 618 586, 636 602, 636 629 C 636 656, 616 672, 612 697 C 608 722, 594 742, 567 746 C 540 750, 524 776, 500 776 C 476 776, 460 750, 433 746 C 406 742, 392 722, 388 697 C 384 672, 362 656, 362 629 C 362 602, 382 586, 387 561 C 392 536, 410 528, 435 524 C 460 520, 475 500, 500 500 Z" fill="#a52414" stroke="#4a0e07" stroke-width="6.5" stroke-linejoin="round"/>
+                            <path d="M 500 503 C 524 503, 539 523, 564 527 C 588 531, 604 539, 609 563 C 614 587, 632 603, 632 629 C 632 655, 612 671, 608 695 C 604 719, 591 738, 565 742 C 539 746, 523 771, 500 771 C 477 771, 461 746, 435 742 C 409 738, 396 719, 392 695 C 388 671, 366 655, 366 629 C 366 603, 386 587, 391 563 C 396 539, 412 531, 436 527 C 461 523, 476 503, 500 503 Z" fill="none" stroke="#681007" stroke-width="9" opacity="0.85"/>
+                            <path d="M 395 572 C 401 545, 418 536, 442 532 C 466 528, 480 512, 500 512 C 520 512, 534 528, 558 532" fill="none" stroke="#d4422a" stroke-width="10" stroke-linecap="round" opacity="0.85"/>
+                            <path d="M 432 534 C 454 531, 468 522, 483 517" fill="none" stroke="#f27a5e" stroke-width="4.5" stroke-linecap="round" opacity="0.9"/>
+                            <path d="M 374 638 C 371 615, 386 598, 392 574" fill="none" stroke="#d8462d" stroke-width="9" stroke-linecap="round" opacity="0.8"/>
+                            <path d="M 376 648 C 374 630, 382 614, 386 600" fill="none" stroke="#f07156" stroke-width="4" stroke-linecap="round" opacity="0.85"/>
+                            <path d="M 588 544 C 602 552, 605 568, 610 586 C 616 604, 626 616, 625 636 C 624 655, 608 670, 604 693 C 600 715, 588 730, 564 734" fill="none" stroke="#781308" stroke-width="10" stroke-linecap="round" opacity="0.85"/>
+                            <path d="M 608 608 C 618 622, 618 640, 608 658 C 598 676, 598 696, 586 712" fill="none" stroke="#d9482f" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+                            <path d="M 595 552 C 602 560, 603 570, 598 576" fill="none" stroke="#f07258" stroke-width="3.5" stroke-linecap="round" opacity="0.8"/>
+                            <path d="M 392 678 C 398 704, 410 726, 436 732 C 462 738, 478 762, 500 762 C 522 762, 538 738, 564 732" fill="none" stroke="#630e05" stroke-width="11" stroke-linecap="round" opacity="0.9"/>
+                            <path d="M 402 684 C 410 708, 424 722, 448 726 C 470 730, 484 748, 500 748 C 516 748, 530 730, 552 726" fill="none" stroke="#c93922" stroke-width="6" stroke-linecap="round" opacity="0.85"/>
+                            <path d="M 488 755 C 498 758, 508 754, 516 744" fill="none" stroke="#ed6c53" stroke-width="3.5" stroke-linecap="round" opacity="0.85"/>
+                            <circle cx="500" cy="632" r="95" fill="#5e0d05"/>
+                            <circle cx="500" cy="632" r="91" fill="#85170b" stroke="#660f06" stroke-width="3"/>
+                            <circle cx="500" cy="632" r="84" fill="#b32a17"/>
+                            <path d="M 418 652 A 84 84 0 0 1 566 580 A 86 86 0 0 0 418 652 Z" fill="#781308" opacity="0.9"/>
+                            <path d="M 416 636 A 84 84 0 0 1 575 594" fill="none" stroke="#6b1006" stroke-width="7" stroke-linecap="round" opacity="0.85"/>
+                            <path d="M 576 596 A 84 84 0 0 1 438 690" fill="none" stroke="#de4c33" stroke-width="8" stroke-linecap="round" opacity="0.9"/>
+                            <path d="M 581 612 A 83 83 0 0 1 472 710" fill="none" stroke="#f47b60" stroke-width="3.8" stroke-linecap="round" opacity="0.9"/>
+                            <path d="M 565 668 Q 576 665 573 678 Q 568 688 556 686" fill="none" stroke="#751207" stroke-width="3.5" stroke-linecap="round" opacity="0.85"/>
+                            <path d="M 567 671 Q 574 670 571 679" fill="none" stroke="#f07257" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+                            <g id="isometricEmblemE">
+                                <g id="emblemWaxBaseRelief" style="display: inline;">
+                                    <polygon points="432,592 500,552 567,592 500,636 462,611 462,659 500,636 462,661 450,668 450,602 432,592" fill="#630e05"/>
+                                    <polygon points="431,591 500,550 569,591 500,637 464,614 464,658 500,635 456,664 456,603 526,593 451,599 451,671 500,700 550,670 568,681 500,722 431,681" fill="#5e0d05" stroke="#540b04" stroke-width="2.5" stroke-linejoin="round"/>
+                                </g>
+                                <polygon id="emblemPolyTop" points="434,592 500,553 565,592 500,634 458,607 458,605 533,592 449,599" fill="#c93822" stroke="#6b1006" stroke-width="2.5" stroke-linejoin="round"/>
+                                <polygon id="emblemTopInnerBevel" points="443,592 500,558 554,590 533,592 449,597" fill="#d9462f" opacity="0.9" style="display: inline;"/>
+                                <polygon points="466,606 535,594 500,628" fill="#bd2f1b" opacity="0.95"/>
+                                <polygon id="emblemPolyInnerTri" points="456,606 500,634 456,663" fill="#8c190c" stroke="#5e0d05" stroke-width="2.5" stroke-linejoin="round"/>
+                                <polygon id="emblemInnerTriCore" points="462,614 491,633 462,652" fill="#590c04" style="display: inline;"/>
+                                <polygon id="emblemPolyLeftCol" points="434,592 449,599 449,671 500,701 500,719 434,680" fill="#a82615" stroke="#630e05" stroke-width="2.5" stroke-linejoin="round"/>
+                                <polygon id="emblemLeftColShade" points="438,597 445,601 445,673 497,704 497,713 438,678" fill="#911c0d" opacity="0.85" style="display: inline;"/>
+                                <polygon id="emblemPolyRightBar" points="500,701 550,671 565,680 500,719" fill="#691006" stroke="#4f0a03" stroke-width="2.5" stroke-linejoin="round"/>
+                                <polygon id="emblemRightBarCore" points="503,704 549,676 558,681 503,714" fill="#4f0903" style="display: inline;"/>
+                                <g id="emblemWaxHighlights" style="display: inline;">
+                                    <polyline points="437,591 500,555 561,591" fill="none" stroke="#f07156" stroke-width="2.2" stroke-linecap="round" opacity="0.9"/>
+                                    <polyline points="449,599 533,592 460,606" fill="none" stroke="#f2795e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+                                    <line x1="450" y1="601" x2="450" y2="670" stroke="#e3563d" stroke-width="2" stroke-linecap="round" opacity="0.85"/>
+                                    <polyline points="450,670 500,700 550,670" fill="none" stroke="#d9482f" stroke-width="1.8" stroke-linecap="round" opacity="0.75"/>
+                                </g>
+                            </g>
+                        </g>
+                    </g>
+                </svg>
+                MCUA Webhook Editor
+            </h1>
+        </div>
+        <div class="toolbar">
+            <!-- Кнопка плагіна ServerEvent на Modrinth з оригінальним вектором -->
+            <a href="https://modrinth.com/project/h0jAj5fF" target="_blank" class="social-btn btn-se" title="Плагін ServerEvent на Modrinth">
+                <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+                    <!-- Головна дошка -->
+                    <rect x="76" y="220" width="360" height="220" rx="12" fill="#0ea5e9" stroke="#1e293b" stroke-width="2"/>
+                    
+                    <!-- Нижня статична планка -->
+                    <rect x="66" y="170" width="380" height="46" rx="6" fill="#0f172a" stroke="#1e293b" stroke-width="2"/>
+                    <polygon points="150,170 190,170 160,216 120,216" fill="#ffffff"/>
+                    <polygon points="230,170 270,170 240,216 200,216" fill="#ffffff"/>
+                    <polygon points="310,170 350,170 320,216 280,216" fill="#ffffff"/>
+                    <polygon points="390,170 430,170 400,216 360,216" fill="#ffffff"/>
+                    
+                    <!-- Верхня рухома планка із металевим шарніром -->
+                    <g transform="rotate(-16, 100, 193)">
+                        <rect x="66" y="124" width="380" height="46" rx="6" fill="#0f172a" stroke="#1e293b" stroke-width="2"/>
+                        <polygon points="150,124 190,124 160,170 120,170" fill="#ffffff"/>
+                        <polygon points="230,124 270,124 240,170 200,170" fill="#ffffff"/>
+                        <polygon points="310,124 350,124 320,170 280,170" fill="#ffffff"/>
+                        <polygon points="390,124 430,124 400,170 360,170" fill="#ffffff"/>
+                        
+                        <path d="M 72,124 L 140,124 L 120,205 L 72,205 Z" fill="#1e293b" stroke="#334155" stroke-width="4" stroke-linejoin="round"/>
+                        <circle cx="115" cy="144" r="5.5" fill="#94a3b8"/>
+                        <circle cx="86" cy="144" r="5.5" fill="#94a3b8"/>
+                        <circle cx="100" cy="193" r="7" fill="#cbd5e1" stroke="#64748b" stroke-width="2"/>
+                    </g>
+                    
+                    <!-- Код < / > -->
+                    <path d="M 160,290 L 110,330 L 160,370" stroke="#ffffff" stroke-width="24" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M 240,380 L 270,280" stroke="#ffffff" stroke-width="24" fill="none" stroke-linecap="round"/>
+                    <path d="M 350,290 L 400,330 L 350,370" stroke="#ffffff" stroke-width="24" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </a>
+            <a href="https://modrinth.com/user/xQ5pj59g" target="_blank" class="social-btn btn-mr" title="Мій профіль на Modrinth">
+                <svg fill="#00AF5C" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12.252.004a11.78 11.768 0 0 0-8.92 3.73 11 10.999 0 0 0-2.17 3.11 11.37 11.359 0 0 0-1.16 5.169c0 1.42.17 2.5.6 3.77.24.759.77 1.899 1.17 2.529a12.3 12.298 0 0 0 8.85 5.639c.44.05 2.54.07 2.76.02.2-.04.22.1-.26-1.7l-.36-1.37-1.01-.06a8.5 8.489 0 0 1-5.18-1.8 5.34 5.34 0 0 1-1.3-1.26c0-.05.34-.28.74-.5a37.572 37.545 0 0 1 2.88-1.629c.03 0 .5.45 1.06.98l1 .97 2.07-.43 2.06-.43 1.47-1.47c.8-.8 1.48-1.5 1.48-1.52 0-.09-.42-1.63-.46-1.7-.04-.06-.2-.03-1.02.18-.53.13-1.2.3-1.45.4l-.48.15-.53.53-.53.53-.93.1-.93.07-.52-.5a2.7 2.7 0 0 1-.96-1.7l-.13-.6.43-.57c.68-.9.68-.9 1.46-1.1.4-.1.65-.2.83-.33.13-.099.65-.579 1.14-1.069l.9-.9-.7-.7-.7-.7-1.95.54c-1.07.3-1.96.53-1.97.53-.03 0-2.23 2.48-2.63 2.97l-.29.35.28 1.03c.16.56.3 1.16.31 1.34l.03.3-.34.23c-.37.23-2.22 1.3-2.84 1.63-.36.2-.37.2-.44.1-.08-.1-.23-.6-.32-1.03-.18-.86-.17-2.75.02-3.73a8.84 8.839 0 0 1 7.9-6.93c.43-.03.77-.08.78-.1.06-.17.5-2.999.47-3.039-.01-.02-.1-.02-.2-.03Zm3.68.67c-.2 0-.3.1-.37.38-.06.23-.46 2.42-.46 2.52 0 .04.1.11.22.16a8.51 8.499 0 0 1 2.99 2 8.38 8.379 0 0 1 2.16 3.449 6.9 6.9 0 0 1 .4 2.8c0 1.07 0 1.27-.1 1.73a9.37 9.369 0 0 1-1.76 3.769c-.32.4-.98 1.06-1.37 1.38-.38.32-1.54 1.1-1.7 1.14-.1.03-.1.06-.07.26.03.18.64 2.56.7 2.78l.06.06a12.07 12.058 0 0 0 7.27-9.4c.13-.77.13-2.58 0-3.4a11.96 11.948 0 0 0-5.73-8.578c-.7-.42-2.05-1.06-2.25-1.06Z"/></svg>
+            </a>
+            <a href="https://www.youtube.com/@CraftEcosystem" target="_blank" class="social-btn btn-yt" title="YouTube канал"><i class="fa-brands fa-youtube"></i></a>
+            <a href="https://discord.gg/GngvC2XWzg" target="_blank" class="social-btn btn-ds" title="Спільнота Discord"><i class="fa-brands fa-discord"></i></a>
+            
+            <div style="width: 1px; height: 20px; background: var(--border-color); margin: 0 4px;"></div>
+            
+            <input type="file" id="inp-file" accept=".yml,.yaml" style="display: none;">
+            <button id="btn-open" class="btn-outline"><i class="fa-solid fa-folder-open"></i> Відкрити файл</button>
+            <div style="width: 1px; height: 20px; background: var(--border-color); margin: 0 4px;"></div>
+            <button id="btn-copy"><i class="fa-regular fa-copy"></i> Копіювати код</button>
+            <button id="btn-download" class="btn-primary"><i class="fa-solid fa-download"></i> Завантажити config.yml</button>
+        </div>
+    </header>
+
+    <main>
+        <!-- КОЛОНКА 1: МЕРЕЖЕВІ НАЛАШТУВАННЯ -->
+        <aside class="col col-left">
+            <div class="col-header">Мережеві налаштування</div>
+            <div class="col-content">
+                <div class="input-group">
+                    <label>Порт сервера (port)</label>
+                    <input type="number" id="inp-port" value="8080">
+                </div>
+                <div class="input-group">
+                    <label>Шлях приймача (path)</label>
+                    <input type="text" id="inp-path" value="/mcua">
+                </div>
+                <div class="input-group">
+                    <label>Секретний токен (secret_key)</label>
+                    <input type="text" id="inp-secret" value="ВАШ_СЕКРЕТНИЙ_ТОКЕН">
+                </div>
+                <div class="input-group">
+                    <label>Час блокування дублікатів (хв)<br><span style="font-size:10px; color:var(--text-muted); font-weight:normal;">Встановіть 0, щоб вимкнути захист</span></label>
+                    <input type="number" id="inp-replay" value="10">
+                </div>
+            </div>
+        </aside>
+
+        <!-- КОЛОНКА 2: НАГОРОДИ ТА ЦІЛІ -->
+        <section class="col col-center">
+            <div class="col-header">Базові Нагороди</div>
+            <div class="col-content" style="padding-bottom: 20px;">
+                <div class="input-group" style="margin-bottom: 20px; background: var(--bg-panel); padding: 12px; border-radius: 8px; border: 1px solid var(--border-color);">
+                    <label class="checkbox-wrapper">
+                        <input type="checkbox" id="inp-offline" checked>
+                        Видавати нагороду, якщо гравець офлайн?
+                    </label>
+                </div>
+                
+                <label style="display: block; margin-bottom: 10px; font-size: 12px; font-weight: 600; color: var(--text-bright);">Команди для виконання (%player%)</label>
+                <div id="commands-list"></div>
+                <button class="btn-add-action" id="btn-add-cmd">
+                    <i class="fa-solid fa-plus"></i> Додати базову команду
+                </button>
+
+                <div class="col-header" style="border-top: 1px solid var(--border-color); margin-top: 24px; padding-left: 0; padding-right: 0;">
+                    Глобальні цілі (Milestones)
+                </div>
+                
+                <div id="milestones-list"></div>
+                <button class="btn-add-ms" id="btn-add-ms">
+                    <i class="fa-solid fa-trophy"></i> Додати нову ціль
+                </button>
+            </div>
+        </section>
+
+        <!-- КОЛОНКА 3: КОД (YAML PREVIEW) -->
+        <section class="col col-right">
+            <div class="col-header">Попередній перегляд (config.yml)</div>
+            <div class="col-content">
+                <div class="yaml-preview" id="yaml-view"></div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Встановлення SVG як Favicon
+        document.addEventListener('DOMContentLoaded', () => {
+            const svgIcon = document.getElementById('editor-icon');
+            if (svgIcon) {
+                const svgString = new XMLSerializer().serializeToString(svgIcon);
+                const encodedData = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svgString)));
+                document.getElementById('favicon').href = encodedData;
+            }
+        });
+
+        // Стан додатку
+        let commands = [
+            "give %player% diamond 1",
+            "say &aГравець %player% отримав нагороду за голос!"
+        ];
+        
+        let milestones = [
+            { target: 100, commands: ["say &a🎉 Сервер зібрав 100 голосів! Дякуємо!", "eco give * 500"] },
+            { target: 500, commands: ["say &6🔥 Сервер досяг 500 голосів! Всім по алмазу!", "give * diamond 1"] }
+        ];
+
+        const elPort = document.getElementById('inp-port');
+        const elPath = document.getElementById('inp-path');
+        const elSecret = document.getElementById('inp-secret');
+        const elReplay = document.getElementById('inp-replay');
+        const elOffline = document.getElementById('inp-offline');
+        
+        const cmdList = document.getElementById('commands-list');
+        const msList = document.getElementById('milestones-list');
+        const yamlView = document.getElementById('yaml-view');
+        const fileInput = document.getElementById('inp-file');
+
+        [elPort, elPath, elSecret, elReplay, elOffline].forEach(el => {
+            el.addEventListener('input', updateYaml);
+            el.addEventListener('change', updateYaml);
+        });
+
+        // --- РЕНДЕР БАЗОВИХ КОМАНД ---
+        function renderCommands() {
+            cmdList.innerHTML = '';
+            commands.forEach((cmd, index) => {
+                const card = document.createElement('div');
+                card.className = 'action-card';
+                card.innerHTML = `
+                    <div style="color: var(--accent-color); font-size: 12px;"><i class="fa-solid fa-terminal"></i></div>
+                    <input type="text" value="${cmd.replace(/"/g, '&quot;')}" placeholder="Команда без слеша..." oninput="updateCommand(${index}, this.value)">
+                    <button class="btn-delete" onclick="removeCommand(${index})" title="Видалити"><i class="fa-solid fa-xmark"></i></button>
+                `;
+                cmdList.appendChild(card);
+            });
+            updateYaml();
+        }
+
+        window.updateCommand = function(index, val) {
+            commands[index] = val;
+            updateYaml();
+        };
+
+        window.removeCommand = function(index) {
+            commands.splice(index, 1);
+            renderCommands();
+        };
+
+        document.getElementById('btn-add-cmd').onclick = () => {
+            commands.push("eco give %player% 1000");
+            renderCommands();
+        };
+
+        // --- РЕНДЕР MILESTONES ---
+        function renderMilestones() {
+            msList.innerHTML = '';
+            milestones.forEach((ms, msIndex) => {
+                const card = document.createElement('div');
+                card.className = 'milestone-card';
+                
+                let cmdsHtml = '';
+                ms.commands.forEach((cmd, cmdIndex) => {
+                    cmdsHtml += `
+                        <div class="action-card" style="margin-bottom: 4px; background: var(--bg-dark);">
+                            <div style="color: var(--success-color); font-size: 12px;"><i class="fa-solid fa-terminal"></i></div>
+                            <input type="text" value="${cmd.replace(/"/g, '&quot;')}" placeholder="Команда для всіх..." oninput="updateMsCmd(${msIndex}, ${cmdIndex}, this.value)">
+                            <button class="btn-delete" onclick="removeMsCmd(${msIndex}, ${cmdIndex})"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                    `;
+                });
+
+                card.innerHTML = `
+                    <div class="milestone-header">
+                        <label style="font-size: 12px; font-weight: 600; color: var(--text-bright);">Ціль (голосів):</label>
+                        <input type="number" value="${ms.target}" oninput="updateMsTarget(${msIndex}, this.value)">
+                        <button class="btn-delete" onclick="removeMilestone(${msIndex})" style="margin-left: auto; color: var(--danger-color);"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                    <div>${cmdsHtml}</div>
+                    <button class="btn-add-action" onclick="addMsCmd(${msIndex})" style="padding: 6px; font-size: 12px; margin-top: 8px; color: var(--success-color); border-color: rgba(16, 185, 129, 0.3);">
+                        <i class="fa-solid fa-plus"></i> Додати команду до цілі
+                    </button>
+                `;
+                msList.appendChild(card);
+            });
+            updateYaml();
+        }
+
+        window.updateMsTarget = function(msIndex, val) { milestones[msIndex].target = val; updateYaml(); };
+        window.updateMsCmd = function(msIndex, cmdIndex, val) { milestones[msIndex].commands[cmdIndex] = val; updateYaml(); };
+        window.removeMsCmd = function(msIndex, cmdIndex) { milestones[msIndex].commands.splice(cmdIndex, 1); renderMilestones(); };
+        window.addMsCmd = function(msIndex) { milestones[msIndex].commands.push("say Нова нагорода!"); renderMilestones(); };
+        window.removeMilestone = function(msIndex) { milestones.splice(msIndex, 1); renderMilestones(); };
+        
+        document.getElementById('btn-add-ms').onclick = () => {
+            milestones.push({ target: 1000, commands: ["give * diamond 5"] });
+            renderMilestones();
+            setTimeout(() => { msList.lastChild.scrollIntoView({behavior: "smooth", block: "end"}); }, 50);
+        };
+
+        // --- ГЕНЕРАЦІЯ YAML ---
+        function updateYaml() {
+            const port = elPort.value || 8080;
+            const path = elPath.value || '/mcua';
+            const secret = elSecret.value || '';
+            const replay = elReplay.value || 0;
+            const offline = elOffline.checked;
+
+            let html = `<span class="yaml-comment"># ==========================================</span>\n`;
+            html += `<span class="yaml-comment"># Конфігурація MCUA Webhook Receiver</span>\n`;
+            html += `<span class="yaml-comment"># Документація: https://mcua.top/api</span>\n`;
+            html += `<span class="yaml-comment"># ==========================================</span>\n\n`;
+            
+            html += `<span class="yaml-key1">webhooks:</span>\n`;
+            
+            html += `  <span class="yaml-comment"># [!] TCP-Порт сервера, який буде слухати запити від MCUA.</span>\n`;
+            html += `  <span class="yaml-comment"># Переконайтеся, що цей порт відкритий у налаштуваннях вашого хостингу!</span>\n`;
+            html += `  <span class="yaml-key2">port:</span> <span class="yaml-number">${port}</span>\n\n`;
+            
+            html += `  <span class="yaml-comment"># [!] Шлях (URL Endpoint) для прийому голосів.</span>\n`;
+            html += `  <span class="yaml-comment"># Повне посилання на сайті виглядатиме так: http://ip-сервера:${port}${path}</span>\n`;
+            html += `  <span class="yaml-key2">path:</span> <span class="yaml-string">"${path}"</span>\n\n`;
+            
+            html += `  <span class="yaml-comment"># [!] Секретний токен-пароль для захисту від хакерів та накрутки.</span>\n`;
+            html += `  <span class="yaml-comment"># Скопіюйте його сюди та вставте в поле "Секретний ключ" на сайті MCUA.</span>\n`;
+            html += `  <span class="yaml-key2">secret_key:</span> <span class="yaml-string">"${secret}"</span>\n\n`;
+            
+            html += `  <span class="yaml-comment"># Час блокування повторних запитів у хвилинах (0 = вимкнути захист)</span>\n`;
+            html += `  <span class="yaml-key2">replay_protection_minutes:</span> <span class="yaml-number">${replay}</span>\n\n`;
+            
+            html += `<span class="yaml-key1">rewards:</span>\n`;
+            html += `  <span class="yaml-key2">default:</span>\n`;
+            html += `    <span class="yaml-key2">give_if_offline:</span> <span class="yaml-boolean">${offline}</span>\n`;
+            html += `    <span class="yaml-key2">commands:</span>\n`;
+            
+            commands.forEach(cmd => {
+                if (cmd.trim() !== '') html += `      - <span class="yaml-string">"${cmd.replace(/"/g, '\\"')}"</span>\n`;
+            });
+
+            html += `\n  <span class="yaml-comment"># Глобальні цілі (спрацьовують, коли сервер сумарно набирає певну кількість голосів)</span>\n`;
+            html += `  <span class="yaml-key2">milestones:</span>\n`;
+            
+            if (milestones.length === 0) {
+                html += `    <span class="yaml-comment"># {} (цілі відсутні)</span>\n`;
+            } else {
+                milestones.forEach(ms => {
+                    if (ms.target !== '') {
+                        html += `    <span class="yaml-key2">'${ms.target}':</span>\n`;
+                        ms.commands.forEach(cmd => {
+                            if (cmd.trim() !== '') html += `      - <span class="yaml-string">"${cmd.replace(/"/g, '\\"')}"</span>\n`;
+                        });
+                    }
+                });
+            }
+
+            yamlView.innerHTML = html;
+        }
+
+        function getPlainYaml() {
+            const port = elPort.value || 8080;
+            const path = elPath.value || '/mcua';
+            const secret = elSecret.value || '';
+            const replay = elReplay.value || 0;
+            const offline = elOffline.checked;
+
+            let yaml = `# ==========================================\n`;
+            yaml += `# Конфігурація MCUA Webhook Receiver\n`;
+            yaml += `# Документація: https://mcua.top/api\n`;
+            yaml += `# ==========================================\n\n`;
+            
+            yaml += `webhooks:\n`;
+            yaml += `  # [!] TCP-Порт сервера, який буде слухати запити від MCUA.\n`;
+            yaml += `  # Переконайтеся, що цей порт відкритий у налаштуваннях вашого хостингу!\n`;
+            yaml += `  port: ${port}\n\n`;
+            
+            yaml += `  # [!] Шлях (URL Endpoint) для прийому голосів.\n`;
+            yaml += `  # Повне посилання на сайті виглядатиме так: http://ip-сервера:${port}${path}\n`;
+            yaml += `  path: "${path}"\n\n`;
+            
+            yaml += `  # [!] Секретний токен-пароль для захисту від хакерів та накрутки.\n`;
+            yaml += `  # Скопіюйте його сюди та вставте в поле "Секретний ключ" на сайті MCUA.\n`;
+            yaml += `  secret_key: "${secret}"\n\n`;
+            
+            yaml += `  # Час блокування повторних запитів у хвилинах (0 = вимкнути захист)\n`;
+            yaml += `  replay_protection_minutes: ${replay}\n\n`;
+            
+            yaml += `rewards:\n  default:\n`;
+            yaml += `    give_if_offline: ${offline}\n`;
+            yaml += `    commands:\n`;
+            
+            commands.forEach(cmd => {
+                if (cmd.trim() !== '') yaml += `      - "${cmd.replace(/"/g, '\\"')}"\n`;
+            });
+
+            yaml += `\n  # Глобальні цілі (спрацьовують, коли сервер сумарно набирає певну кількість голосів)\n`;
+            yaml += `  milestones:\n`;
+            
+            if (milestones.length === 0) {
+                yaml += `    # {} (цілі відсутні)\n`;
+            } else {
+                milestones.forEach(ms => {
+                    if (ms.target !== '') {
+                        yaml += `    '${ms.target}':\n`;
+                        ms.commands.forEach(cmd => {
+                            if (cmd.trim() !== '') yaml += `      - "${cmd.replace(/"/g, '\\"')}"\n`;
+                        });
+                    }
+                });
+            }
+            return yaml;
+        }
+
+        // --- ІМПОРТ ФАЙЛУ YAML ---
+        document.getElementById('btn-open').onclick = () => fileInput.click();
+        
+        fileInput.onchange = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                try {
+                    const parsed = jsyaml.load(event.target.result);
+                    if (parsed) {
+                        if (parsed.webhooks) {
+                            if (parsed.webhooks.port !== undefined) elPort.value = parsed.webhooks.port;
+                            if (parsed.webhooks.path !== undefined) elPath.value = parsed.webhooks.path;
+                            if (parsed.webhooks.secret_key !== undefined) elSecret.value = parsed.webhooks.secret_key;
+                            if (parsed.webhooks.replay_protection_minutes !== undefined) elReplay.value = parsed.webhooks.replay_protection_minutes;
+                        }
+                        if (parsed.rewards && parsed.rewards.default) {
+                            if (parsed.rewards.default.give_if_offline !== undefined) {
+                                elOffline.checked = parsed.rewards.default.give_if_offline;
+                            }
+                            if (parsed.rewards.default.commands && Array.isArray(parsed.rewards.default.commands)) {
+                                commands = parsed.rewards.default.commands;
+                            } else {
+                                commands = [];
+                            }
+                        }
+                        if (parsed.rewards && parsed.rewards.milestones) {
+                            milestones = [];
+                            for (const [targetKey, cmdsArray] of Object.entries(parsed.rewards.milestones)) {
+                                milestones.push({
+                                    target: targetKey.replace(/'/g, ''),
+                                    commands: Array.isArray(cmdsArray) ? cmdsArray : []
+                                });
+                            }
+                        } else {
+                            milestones = [];
+                        }
+                        
+                        renderCommands();
+                        renderMilestones();
+                        
+                        const btn = document.getElementById('btn-open');
+                        const origHtml = btn.innerHTML;
+                        btn.innerHTML = '<i class="fa-solid fa-check"></i> Завантажено!';
+                        setTimeout(() => btn.innerHTML = origHtml, 2000);
+                    }
+                } catch (err) {
+                    alert("Помилка читання YAML файлу. Переконайтеся, що файл має правильний формат.\nДеталі: " + err.message);
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        };
+
+        // --- ЕКСПОРТ (КОПІЮВАТИ ТА ЗАВАНТАЖИТИ) ---
+        document.getElementById('btn-copy').onclick = (e) => {
+            const btn = e.currentTarget;
+            navigator.clipboard.writeText(getPlainYaml()).then(() => {
+                const origHtml = btn.innerHTML;
+                btn.innerHTML = '<i class="fa-solid fa-check"></i> Скопійовано!';
+                btn.classList.add('btn-primary');
+                setTimeout(() => {
+                    btn.innerHTML = origHtml;
+                    btn.classList.remove('btn-primary');
+                }, 2000);
+            });
+        };
+
+        document.getElementById('btn-download').onclick = () => {
+            const blob = new Blob([getPlainYaml()], { type: 'text/yaml' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'config.yml';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        };
+
+        // Ініціалізація UI
+        renderCommands();
+        renderMilestones();
+    </script>
+</body>
+</html>
